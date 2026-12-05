@@ -30,7 +30,7 @@ namespace FarmFuryStampede.UI
             "From the crumbling Meadow Ruins to the Frozen Tundra, Watermill Village, the Sky Islands and the Sunken " +
             "City - all the way up to their floating Mothership - six territories have fallen under the Robot " +
             "Overlord's rule, and every last crop is being hauled away.\n\n" +
-            "But the Farm Squad is done hiding. Eight animals, each with a talent all their own, are charging out to " +
+            "But the Farm Fury is done hiding. Eight animals, each with a talent all their own, are charging out to " +
             "take the land back - one level, one robot, one golden cob at a time.\n\n" +
             "Pick your animal. Find the secrets only they can reach. Topple every Commander. And when the Mothership " +
             "falls, the farm is free.\n\n" +
