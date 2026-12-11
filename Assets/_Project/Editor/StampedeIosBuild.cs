@@ -17,14 +17,22 @@ namespace FarmFuryStampede.EditorTools
     ///   Unity even starts - whether or not ads are switched on.
     /// - Removes -ld64 from Other Linker Flags: Unity still adds it and Xcode 26's linker asserts on it, failing the
     ///   archive. A no-op once Unity stops adding it.
+    /// - NSUserTrackingUsageDescription (1.0.2, general audience): the text of Apple's App Tracking Transparency
+    ///   prompt, which PrivacyConsent shows after Google's consent message. Without it iOS kills the app the moment
+    ///   the prompt is requested.
     /// - Adds the app's own privacy manifest (Assets/_Project/iOS/PrivacyInfo.xcprivacy: UserDefaults, reason
-    ///   CA92.1, for PlayerPrefs), without which Apple rejects the upload. The SDKs bring their own manifests.
+    ///   CA92.1, for PlayerPrefs; since 1.0.2 also tracking + Device ID / Advertising Data / Product Interaction),
+    ///   without which Apple rejects the upload. The SDKs bring their own manifests.
     /// </summary>
     public class StampedeIosBuild : IPostprocessBuildWithReport
     {
         /// <summary>AdMob App ID for Farm Fury Stampede (iOS), from admob.google.com > Apps > App settings. Not the
         /// LevelPlay app key or the ad unit ids, which live on AdManager in the scene / in the LevelPlay dashboard.</summary>
         private const string AdMobAppId = "ca-app-pub-1264425755955045~7117772728";
+
+        /// <summary>Shown in Apple's tracking prompt (general audience since 1.0.2).</summary>
+        private const string TrackingUsageDescription =
+            "Your data will be used to show you more relevant ads, which keep Farm Fury free to play.";
 
         public int callbackOrder => 100;
 
@@ -56,6 +64,7 @@ namespace FarmFuryStampede.EditorTools
             plist.root.SetString("CFBundleDisplayName", "Stampede");
             plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
             plist.root.SetString("GADApplicationIdentifier", AdMobAppId);
+            plist.root.SetString("NSUserTrackingUsageDescription", TrackingUsageDescription);
             plist.WriteToFile(plistPath);
         }
 

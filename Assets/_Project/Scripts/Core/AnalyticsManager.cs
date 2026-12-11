@@ -10,11 +10,12 @@ namespace FarmFuryStampede.Core
     /// Wraps Unity Gaming Services Analytics (com.unity.services.analytics), ported from Farm Fury: Arcade: one
     /// singleton on GameManagers owns all SDK calls. Events: level_start, level_complete, level_failed, purchase,
     /// ad_shown. Needs the project linked to Stampede's Unity Cloud project (Project Settings > Services, with
-    /// "targeted to children" set to Yes, as for Arcade) and the custom events registered in the Analytics Event
-    /// Manager; unregistered events are silently dropped by the dashboard. Without a linked project, init fails
-    /// with a warning and events are dropped.
-    /// StartDataCollection() is kept (as in Arcade) over the newer consent API: the app is child-directed by
-    /// default and has no consent UI.
+    /// "targeted to children" matching the audience - No since 1.0.2) and the custom events registered in the
+    /// Analytics Event Manager; unregistered events are silently dropped by the dashboard. Without a linked project,
+    /// init fails with a warning and events are dropped.
+    /// Consent (1.0.2, as com.farmfury.core 0.5.0): data collection waits for <see cref="PrivacyConsent"/> (started by
+    /// AdManager). Child-directed: starts at once, as before. General audience: starts only when the user's region
+    /// needs no consent or they gave it (TCF purpose 1), and stops / restarts if they change it later.
     /// </summary>
     public class AnalyticsManager : MonoSingleton<AnalyticsManager>
     {
@@ -25,16 +26,47 @@ namespace FarmFuryStampede.Core
             try
             {
                 await UnityServices.InitializeAsync();
-                AnalyticsService.Instance.StartDataCollection();
-                IsInitialized = true;
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
-                Debug.Log($"[AnalyticsManager] Initialized. userId={AnalyticsService.Instance.GetAnalyticsUserID()} " +
-                    $"sessionId={AnalyticsService.Instance.SessionID}");
-#endif
+                PrivacyConsent.WhenReady(ApplyConsent);
+                PrivacyConsent.Changed += ApplyConsent;
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"[AnalyticsManager] Unity Gaming Services init failed: {e.Message}");
+            }
+        }
+
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            PrivacyConsent.Changed -= ApplyConsent;
+        }
+
+        /// <summary>Starts or stops data collection to match the consent answer.</summary>
+        private void ApplyConsent()
+        {
+            if (this == null) return;
+            try
+            {
+                if (PrivacyConsent.AnalyticsAllowed)
+                {
+                    if (IsInitialized) return;
+                    AnalyticsService.Instance.StartDataCollection();
+                    IsInitialized = true;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+                    Debug.Log($"[AnalyticsManager] Initialized. userId={AnalyticsService.Instance.GetAnalyticsUserID()} " +
+                        $"sessionId={AnalyticsService.Instance.SessionID}");
+#endif
+                }
+                else
+                {
+                    if (IsInitialized) AnalyticsService.Instance.StopDataCollection();
+                    IsInitialized = false;
+                    Debug.Log("[AnalyticsManager] No analytics consent; data collection off.");
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[AnalyticsManager] Consent change failed: {e.Message}");
             }
         }
 
