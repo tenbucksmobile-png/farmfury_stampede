@@ -282,6 +282,7 @@ namespace FarmFuryStampede.Core
         private const float AdOpenTimeoutSeconds = 8f;
         private const float AdMaxShowSeconds = 150f;
         private const float LateRewardGraceSeconds = 1.5f;
+        private const float MaxTimeoutStep = 0.1f;
 
         /// <summary>True from showing a rewarded ad or an interstitial until its result is in (the app is paused
         /// behind it on Android; GameFlow doesn't auto-pause the level for that).</summary>
@@ -367,10 +368,20 @@ namespace FarmFuryStampede.Core
             }
         }
 
-        // Real time: the game is frozen (timeScale 0) behind the ad.
+        // Counts only time the game is actually running (unscaled: the game is frozen, timeScale 0, behind the ad).
+        // On Android the ad is its own activity and Unity is stopped while it shows; LevelPlay's callbacks
+        // (displayed / rewarded / closed) queue until Unity resumes. A wall-clock wait (WaitForSecondsRealtime) had
+        // long expired by then, fired on the first resumed frame - ahead of the queued callbacks - and resolved the
+        // ad as failed: the reward was dropped (found in Cannonfire 2026-12-16, fixed there in core 0.6.1). Each
+        // frame adds at most MaxTimeoutStep, so the jump across the pause counts as one short step.
         private System.Collections.IEnumerator AdTimeoutFallback(System.Action onTimeout, float seconds)
         {
-            yield return new WaitForSecondsRealtime(seconds);
+            float elapsed = 0f;
+            while (elapsed < seconds)
+            {
+                yield return null;
+                elapsed += Mathf.Min(Time.unscaledDeltaTime, MaxTimeoutStep);
+            }
             onTimeout?.Invoke();
         }
 
